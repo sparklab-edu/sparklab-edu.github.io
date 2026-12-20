@@ -1598,7 +1598,7 @@ const SAMPLE={info:{ban:'3',mo:'2',no:'14'},
   others:[
     {m:'1',r:{sc:'학교 앞에서 사람이 앞에 서 있을 때',cr:'사람과 15cm 이상 떨어져 멈추면 성공',a:'osossooo',ra:0.625,fx:{p:'s',w:'확인횟수를 3에서 2로 바꿨다',y:'초록색으로 계속 걸은 인식 실패가 3번으로 가장 많았다'},b:'oooosooo',rb:0.875,q:'막힌 것을 더 빨리 알아봐 인식 실패가 줄었다'}},
     {m:'3',r:{sc:'횡단보도 앞에서 사람이 앞에 서 있을 때',cr:'사람과 10cm 이상 떨어져 멈추면 성공',a:'oaaoooaoao',ra:0.6,fx:{p:'a',w:'빠르기를 50에서 35로 바꿨다',y:'멈추다가 미끄러진 구동 실패가 4번으로 가장 많았다'},b:'ooaooooooo',rb:0.9,q:'천천히 걸어 미끄러지는 일이 줄었다'}},
-    {m:'4',r:{sc:'길에 낮은 짐이 놓여 있을 때',cr:'짐과 10cm 이상 떨어져 멈추면 성공',a:'ossoooso',ra:0.625}}]};
+    {m:'4',r:{sc:'학교 앞에 어린이가 쪼그려 앉아 있을 때',cr:'사람과 10cm 이상 떨어져 멈추면 성공',a:'ossoooso',ra:0.625}}]};
 function sampleTeam(m,r){let t=teamSet(teamNew(SAMPLE.info.ban,m),'s',SAMPLE.star,'2026-10-14');if(m===SAMPLE.info.mo){t=teamSet(t,'t',SAMPLE.t,'2026-12-01');t=teamSet(t,'o',SAMPLE.o,'2026-11-20');}return r?teamSet(t,'r',r,'2026-12-21'):t;}
 function sampleState(){
   const st=fresh(),r=SAMPLE.r;st.info={...SAMPLE.info};
