@@ -1234,6 +1234,15 @@ function rCount(str){const c={n:0,o:0,s:0,j:0,a:0};for(const ch of String(str||'
 // 가장 많이 실패한 원인(같으면 여럿). 실패가 없으면 []
 function rMain(str){const c=rCount(str),m=Math.max(c.s,c.j,c.a);return m?R_CAUSES.map(x=>x[0]).filter(k=>c[k]===m):[];}
 
+// 시험 ① 결과에 따른 할 일. v 값 하나 고치기, f 빠르기 높이기(모두 성공), n 맡을 사람 정하기(로보독이 한 번도 알아보지 못함)
+var R_PATH={v:'값 고치기',f:'빠르기 높이기',n:'맡을 사람 정하기'}, R_SC2='사람이 앞에 서 있을 때', R_SPEED=50;
+// 학생이 고른 답(노란색이 된 적이 있나)이 시험 ① 기록과 맞는지만 본다. 성공·판단·구동 실패는 알아본 것이고 인식 실패는 알아보지 못한 것이다
+function rPathMsg(g,str){
+  if(g==='n'&&/[oja]/.test(str))return'성공했거나 판단·구동에서 실패한 회차가 있어요. 그때 몸이 무슨 색이었는지 떠올려 보세요.';
+  if(g==='v'&&/^s+$/.test(str))return'모든 회차가 인식 실패예요. 노란색이 된 회차가 있었다면 2단계에서 그 회차의 원인을 다시 골라 주세요.';
+  return'';
+}
+
 // 학생이 적은 성공률: 분수(6/10)·소수(0.6)·백분율(60%). 그 밖의 글은 null과 까닭
 function rParse(text){
   const t=String(text??'').replace(/\s+/g,'').replace('％','%');
@@ -1282,6 +1291,7 @@ function rPack(o){
   const r={};
   if(o.sc)r.sc=o.sc.trim();if(o.cr)r.cr=o.cr.trim();
   if(o.a)r.a=o.a;if(o.ra!=null)r.ra=o.ra;
+  if(o.fx&&o.fx.p&&(o.g==='f'||o.g==='n'))r.g=o.g;
   if(o.fx&&o.fx.p&&o.v)r.v=o.v;
   if(o.fx&&o.fx.p)r.fx={p:o.fx.p,w:(o.fx.w||'').trim(),y:(o.fx.y||'').trim()};
   if(o.b)r.b=o.b;if(o.rb!=null)r.rb=o.rb;if(o.q)r.q=o.q.trim();
@@ -1297,14 +1307,14 @@ function rNextStep(r){
 function rRow(t){
   const r=t.r||{},A=rCount(r.a),B=rCount(r.b);
   return{who:`${t.b}반 ${t.m}모둠`,b:t.b,m:t.m,sc:r.sc||'',cr:r.cr||'',n1:A.n,o1:A.o,ra:r.ra,main:rMain(r.a).map(k=>R_CAUSE[k]).join('·'),
-    fx:r.fx?R_CAUSE[r.fx.p]||'':'',fw:r.fx?r.fx.w:'',v:Array.isArray(r.v)?r.v:[],n2:B.n,o2:B.o,rb:r.rb,q:r.q||'',
+    g:r.fx?R_PATH[r.g]||R_PATH.v:'',fx:r.fx?r.g==='n'?'':r.g==='f'?'빠르기':R_CAUSE[r.fx.p]||'':'',fw:r.fx?r.fx.w:'',v:Array.isArray(r.v)?r.v:[],n2:B.n,o2:B.o,rb:r.rb,q:r.q||'',
     c1:{s:A.s,j:A.j,a:A.a},c2:{s:B.s,j:B.j,a:B.a},a:r.a||'',bb:r.b||''};
 }
-var R_TSV_HEAD=['반','모둠','시험한 상황','성공 기준','시험① 횟수','시험① 성공','성공률①','시험① 결과','주된 원인','고친 부분','바꾼 것','시험② 횟수','시험② 성공','성공률②','시험② 결과','비교 문장','고친 뒤 T','고친 뒤 T안_행동','고친 뒤 빠르기','고친 뒤 확인횟수'];
+var R_TSV_HEAD=['반','모둠','시험한 상황','성공 기준','시험① 횟수','시험① 성공','성공률①','시험① 결과','주된 원인','고친 부분','바꾼 것','시험② 횟수','시험② 성공','성공률②','시험② 결과','비교 문장','고친 뒤 T','고친 뒤 T안_행동','고친 뒤 빠르기','고친 뒤 확인횟수','할 일'];
 function rTSV(teams){
   const cell=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
   return [R_TSV_HEAD.join('\t')].concat(teams.map(t=>{const x=rRow(t);
-    return [x.b,x.m,x.sc,x.cr,x.n1||'',x.o1||'',x.ra??'',x.a,x.main,x.fx,x.fw,x.n2||'',x.n2?x.o2:'',x.rb??'',x.bb,x.q,x.v[0],x.v[1],x.v[2],x.v[3]].map(cell).join('\t');})).join('\n');
+    return [x.b,x.m,x.sc,x.cr,x.n1||'',x.o1||'',x.ra??'',x.a,x.main,x.fx,x.fw,x.n2||'',x.n2?x.o2:'',x.rb??'',x.bb,x.q,x.v[0],x.v[1],x.v[2],x.v[3],x.g].map(cell).join('\t');})).join('\n');
 }
 function rCauseSum(teams,key){const c={s:0,j:0,a:0};teams.forEach(t=>{const n=rCount((t.r||{})[key]);c.s+=n.s;c.j+=n.j;c.a+=n.a;});return c;}
 
@@ -1322,7 +1332,7 @@ function fresh(){return{step:0,max:0,unlock:false,info:{ban:'',mo:'',no:''},team
   s1:{sc:'',cr:''},
   s2:{r:rBlank(),memo:Array(R_N).fill('')},
   s3:{ra:'',ok:false,v:null,main:''},
-  s4:{p:'',w:'',y:'',v:rValsObj()},
+  s4:{g:'',p:'',w:'',y:'',v:rValsObj()},
   s5:{r:rBlank(),memo:Array(R_N).fill('')},
   s6:{rb:'',ok:false,v:null,q:''},
 };}
@@ -1335,19 +1345,24 @@ const A=()=>rStr(S.s2.r),B=()=>rStr(S.s5.r);
 const ok1=()=>teamOk()&&S.s1.sc.trim().length>=3&&rCritOk(S.s1.cr);
 const ok2=()=>ok1()&&rCheck(S.s2.r).ok;
 const ok3=()=>ok2()&&S.s3.ok&&(rMain(A()).length===0||rMain(A()).includes(S.s3.main));
-const ok4=()=>ok3()&&!!S.s4.p&&S.s4.w.trim().length>=3&&S.s4.y.trim().length>=3&&(vals4().ok||S.s5.r.some(Boolean)); // 값 칸이 없을 때 시험 ②까지 한 기록은 막지 않는다
+const began5=()=>S.s5.r.some(Boolean);
+// 할 일: 모두 성공 → 빠르기 높이기(f), 그 밖에는 학생이 고른 답(v·n). 할 일 칸이 없을 때 시험 ②까지 한 기록은 v로 본다
+const path4=()=>S.s4.g||(began5()?'v':rMain(A()).length?'':'f');
+const slow4=()=>path4()==='f'&&vals4().ok&&vals4().a[2]<=R_SPEED;
+const ok4=()=>ok3()&&!!S.s4.p&&S.s4.w.trim().length>=3&&S.s4.y.trim().length>=3&&(began5()||(!!path4()&&!rPathMsg(path4(),A())&&vals4().ok&&!slow4())); // 값·할 일 칸이 없을 때 시험 ②까지 한 기록은 막지 않는다
 const ok5=()=>ok4()&&rCheck(S.s5.r).ok;
 const ok6=()=>ok5()&&S.s6.ok&&S.s6.q.trim().length>=5;
 const vals4=()=>rVals(S.s4.v);
 const started=()=>S.s2.r.some(Boolean);
 // 지금까지 한 만큼 r 칸을 채운 모둠 코드(다음 시간 다른 PC에서 이어 하기)
 function rCode(){
-  const r=rPack({sc:S.s1.sc,cr:S.s1.cr,a:ok2()?A():'',ra:ok3()?S.s3.v:null,fx:ok4()?S.s4:null,v:vals4().a,b:ok5()?B():'',rb:ok6()?S.s6.v:null,q:ok6()?S.s6.q:''});
+  const r=rPack({sc:S.s1.sc,cr:S.s1.cr,a:ok2()?A():'',ra:ok3()?S.s3.v:null,fx:ok4()?S.s4:null,g:path4(),v:vals4().a,b:ok5()?B():'',rb:ok6()?S.s6.v:null,q:ok6()?S.s6.q:''});
   return teamEnc(teamSet(team(),'r',r,teamToday()));
 }
 function codeBox(id){return `<div class="box"><h3>모둠 코드 <span class="hint">다음 시간에 이 코드로 이어서 해요</span></h3><div class="code" id="k${id}">${esc(rCode())}</div><div class="row" style="margin-top:8px"><button class="btn ghost" id="kc${id}">코드 복사</button><span class="hint" id="km${id}"></span></div></div>`;}
 function bindCode(id){const b=$('#kc'+id);if(b)b.onclick=()=>copyText(rCode(),$('#km'+id),$('#k'+id));}
-function condHTML(){return `<div class="box"><div class="cond"><b>상황</b><span>${esc(S.s1.sc)}</span><b>성공 기준</b><span>${esc(S.s1.cr)}</span></div></div>`;}
+// two: 시험 ②의 상황도 보여 준다(맡을 사람 정하기는 시험 ②에서 서 있는 사람으로 바꾼다)
+function condHTML(two){const n=two&&path4()==='n';return `<div class="box"><div class="cond">${n&&two===2?'':`<b>${n?'시험 ① 상황':'상황'}</b><span>${esc(S.s1.sc)}</span>`}${n?`<b>시험 ② 상황</b><span>${R_SC2}</span>`:''}<b>성공 기준</b><span>${esc(S.s1.cr)}</span></div></div>`;}
 function causeName(k){return R_CAUSE[k]||'';}
 
 /* ===== 공통 렌더 ===== */
@@ -1424,7 +1439,7 @@ function resumeTeam(r){
   S.s1={sc:r.sc||'',cr:r.cr||''};
   if(r.a){S.s2.r=rArr(r.a);}
   if(r.ra!=null)S.s3={ra:String(r.ra),ok:true,v:r.ra,main:rMain(r.a)[0]||''};
-  if(r.fx)S.s4={p:r.fx.p||'',w:r.fx.w||'',y:r.fx.y||'',v:rValsObj(r.v)};
+  if(r.fx)S.s4={p:r.fx.p||'',w:r.fx.w||'',y:r.fx.y||'',v:rValsObj(r.v),g:r.g||'v'};
   if(r.b){S.s5.r=rArr(r.b);}
   if(r.rb!=null)S.s6={rb:String(r.rb),ok:true,v:r.rb,q:r.q||''};
   S.max=Math.max(S.max,nx);go(nx);
@@ -1448,11 +1463,11 @@ function bindTrials(s,onChange){
 }
 function trialView(i,s,okPrev,inval,ok){
   if(!okPrev())return $('#view').innerHTML=NEED(i===1?'1단계에서 상황과 성공 기준을 적어 주세요.':'4단계에서 고칠 부분을 정해 주세요.',i);
-  const fx=i===4?`<div class="box"><div class="cond"><b>고친 부분</b><span>${esc(causeName(S.s4.p))} · ${esc(S.s4.w)}</span>${vals4().ok?`<b>넣은 값</b><span>${esc(rValsText(vals4().a))}</span>`:''}</div></div>`:'';
+  const fx=i===4?`<div class="box"><div class="cond">${path4()==='n'?`<b>맡길 수 없는 것</b><span>${esc(S.s4.w)}</span><b>누가, 어떻게</b><span>${esc(S.s4.y)}</span>`:`<b>고친 부분</b><span>${path4()==='f'?'빠르기':esc(causeName(S.s4.p))} · ${esc(S.s4.w)}</span>`}${vals4().ok?`<b>넣은 값</b><span>${esc(rValsText(vals4().a))}</span>`:''}</div></div>`:'';
   $('#view').innerHTML=`
   <div class="vh"><h2>${STEPS[i].t}</h2></div>
-  ${condHTML()}${fx}
-  <div class="box"><div class="ask">${i===1?'로봇이 성공했나요? 실패했다면 어디에서 실패했을까요?':'고친 로봇도 같은 기준으로 성공할까요?'}</div>
+  ${condHTML(i===4?2:0)}${fx}
+  <div class="box"><div class="ask">${i===1?'로봇이 성공했나요? 실패했다면 어디에서 실패했을까요?':{f:'빨라져도 같은 기준으로 성공할까요?',n:'서 있는 사람은 맡길 수 있을까요?'}[path4()]||'고친 로봇도 같은 기준으로 성공할까요?'}</div>
     ${trialsHTML(s)}<div id="m${i}"></div></div>
   ${i===4?'<div id="c4"></div>':''}
   <div id="n${i}"></div>`;
@@ -1487,7 +1502,7 @@ function view3(){
   <div class="box"><h3>시험 ① 결과</h3>${cntHTML(a)}
     <div class="ask">시험한 횟수 가운데 성공한 비율은 얼마일까요?</div>${rateBox(3,s)}</div>
   <div class="box"><div class="ask" style="margin-bottom:10px">가장 많이 실패한 원인은?</div>
-    ${main.length?`<div class="parts">${R_CAUSES.map(([k,l])=>`<label><input type="radio" name="mn" value="${k}" ${s.main===k?'checked':''}> ${l}</label>`).join('')}</div><div id="mm3"></div>`:'<div class="msg info">모두 성공했어요. 더 어려운 조건으로 다시 정할지 선생님과 이야기해요.</div>'}</div>
+    ${main.length?`<div class="parts">${R_CAUSES.map(([k,l])=>`<label><input type="radio" name="mn" value="${k}" ${s.main===k?'checked':''}> ${l}</label>`).join('')}</div><div id="mm3"></div>`:'<div class="msg info">모두 성공했어요. 다음 단계에서 빠르기를 높여, 빨라져도 맡길 수 있는지 시험해요.</div>'}</div>
   <div id="c3"></div><div id="n3"></div>`;
   const gate=()=>{
     const mm=$('#mm3');if(mm)mm.innerHTML=s.main&&!main.includes(s.main)?'<div class="msg bad">표에서 실패 횟수를 다시 비교해 보세요.</div>':'';
@@ -1499,32 +1514,41 @@ function view3(){
 }
 
 /* ===== 4. 고치기 ===== */
+const ASK4={v:['무엇을 바꿨나요?','왜 그 부분을 고쳤나요?'],f:['빠르기를 얼마로 바꿨나요?','왜 그만큼 높였나요?'],n:['이 로보독에 맡길 수 없는 것은?','그 일은 누가, 어떻게 맡을까요?']};
 function view4(){
   if(!ok3())return $('#view').innerHTML=NEED('3단계에서 성공률과 가장 많은 원인을 확인해 주세요.',3);
   const s=S.s4,main=rMain(A()),v=s.v||(s.v=rValsObj());
+  if(!main.length&&!began5()&&s.g!=='f'){s.g='f';s.p='a';save();}
+  const g=path4(),q=ASK4[g];
   $('#view').innerHTML=`
   <div class="vh"><h2>고치기</h2></div>
-  <div class="box"><h3>시험 ①</h3><p style="margin:0">성공률 <b>${esc(S.s3.ra)}</b>${main.length?` · 가장 많이 실패한 원인 <b>${main.map(causeName).join('·')}</b>`:''}</p></div>
-  <div class="box"><h3>어느 부분을 고칠까요?</h3>
-    <div class="parts">${R_CAUSES.map(([k,l])=>`<label><input type="radio" name="pt" value="${k}" ${s.p===k?'checked':''}> <b>${l}</b><span class="hint">${PART_HINT[k]}</span></label>`).join('')}</div>
+  <div class="box"><h3>시험 ①</h3><p style="margin:0">성공률 <b>${esc(S.s3.ra)}</b>${main.length?` · 가장 많이 실패한 원인 <b>${main.map(causeName).join('·')}</b>`:''}</p>
+    ${main.length?`<div class="ask" style="margin:14px 0 10px">시험 ①에서 로보독 몸이 노란색으로 바뀐 적이 있나요?</div>
+    <div class="parts">${[['v','있다'],['n','한 번도 없다']].map(([k,l])=>`<label><input type="radio" name="g4" value="${k}" ${g===k?'checked':''}> <b>${l}</b></label>`).join('')}</div>
+    <div class="hint">노란색은 앞에 있는 것을 알아봤다는 표시예요. 행동 10번을 넣었으면 빨간색이에요.</div>`:'<div class="ask" style="margin-top:14px">모두 성공했어요. 빨라져도 맡길 수 있을까요?</div>'}<div id="g4m"></div></div>
+  ${q?`<div class="box"><h3>${g==='n'?'코드는 고치지 않아요':g==='f'?'빠르기만 높여요':'어느 부분을 고칠까요?'}</h3>
+    ${g==='v'?`<div class="parts">${R_CAUSES.map(([k,l])=>`<label><input type="radio" name="pt" value="${k}" ${s.p===k?'checked':''}> <b>${l}</b><span class="hint">${PART_HINT[k]}</span></label>`).join('')}</div>`:''}
+    ${g==='n'?`<p style="margin:0 0 12px">시험 ②는 <b>${R_SC2}</b>로 바꿔서 해요. 시험 ①도 서 있는 사람이었다면 선생님을 불러요.</p>`:''}
     <div id="a4"></div>
-    <label>무엇을 바꿨나요? <input type="text" id="w4" style="width:100%;margin-top:6px" value="${esc(s.w)}"></label>
-    <label style="display:block;margin-top:12px">왜 그 부분을 고쳤나요? <input type="text" id="y4" style="width:100%;margin-top:6px" value="${esc(s.y)}"></label>
+    <label>${q[0]} <input type="text" id="w4" style="width:100%;margin-top:6px" value="${esc(s.w)}"></label>
+    <label style="display:block;margin-top:12px">${q[1]} <input type="text" id="y4" style="width:100%;margin-top:6px" value="${esc(s.y)}"></label>
   </div>
-  <div class="box"><h3>지금 로보독에 넣은 값은?</h3><div class="hint">코드 맨 위에서 보고 적어요. 바꾸지 않은 값도 적어요.</div>
+  <div class="box"><h3>지금 로보독에 넣은 값은?</h3><div class="hint">코드 맨 위 네 값만 보고 적어요. 바꾸지 않은 값도 적어요. 그 아래 코드는 보지 않아도 돼요.</div>
     <div class="vals4">${R_VALS.map(([k,l,lo,hi])=>`<label for="v4${k}">${l}</label>${k==='k'?`<select id="v4k"><option value="">고르기</option>${R_ACTS.map(([n,t])=>`<option value="${n}" ${v.k===String(n)?'selected':''}>${n} ${esc(t)}</option>`).join('')}</select>`:`<span><input type="number" id="v4${k}" min="${lo}" max="${hi}" step="1" value="${esc(v[k])}">${k==='t'?' cm':k==='n'?' 번':''}</span>`}`).join('')}</div>
     <div id="vm4"></div>
-  </div>
+  </div>`:''}
   <div id="n4"></div>`;
   const gate=()=>{
-    // 일부러 넣은 막힘: 가장 많은 원인과 다른 부분을 고르면 묻는다(막지는 않는다)
-    $('#a4').innerHTML=s.p&&main.length&&!main.includes(s.p)?`<div class="ask">가장 많은 원인은 ${main.map(causeName).join('·')}인데 ${causeName(s.p)}을 고친 까닭은?</div>`:'';
-    const c=vals4();$('#vm4').innerHTML=c.msg?`<div class="msg bad">${esc(c.msg)}</div>`:'';
+    const gm=!began5()&&main.length?rPathMsg(g,A()):'';$('#g4m').innerHTML=gm?`<div class="msg bad">${gm}</div>`:'';
+    if(q){
+      // 일부러 넣은 막힘: 가장 많은 원인과 다른 부분을 고르면 묻는다(막지는 않는다)
+      $('#a4').innerHTML=g==='v'&&s.p&&main.length&&!main.includes(s.p)?`<div class="ask">가장 많은 원인은 ${main.map(causeName).join('·')}인데 ${causeName(s.p)}을 고친 까닭은?</div>`:'';
+      const c=vals4(),m=c.msg||(slow4()&&!began5()?`시험 ①의 빠르기(${R_SPEED})보다 높여 주세요.`:'');$('#vm4').innerHTML=m?`<div class="msg bad">${esc(m)}</div>`:'';}
     $('#n4').innerHTML=nextBtn(3,ok4());bindNext(3);};
+  $$('input[name=g4]').forEach(r=>r.onchange=()=>{s.g=r.value;s.p=s.g==='n'?'s':'';save();view4();});
   $$('input[name=pt]').forEach(r=>r.onchange=()=>{s.p=r.value;save();gate();});
-  $('#w4').oninput=e=>{s.w=e.target.value;save();gate();};
-  R_VALS.forEach(([k])=>{$('#v4'+k)[k==='k'?'onchange':'oninput']=e=>{v[k]=e.target.value;save();gate();};});
-  $('#y4').oninput=e=>{s.y=e.target.value;save();gate();};
+  if(q){$('#w4').oninput=e=>{s.w=e.target.value;save();gate();};$('#y4').oninput=e=>{s.y=e.target.value;save();gate();};
+    R_VALS.forEach(([k])=>{$('#v4'+k)[k==='k'?'onchange':'oninput']=e=>{v[k]=e.target.value;save();gate();};});}
   gate();
 }
 
@@ -1545,14 +1569,14 @@ function view6(){
   const s=S.s6,a=A(),b=B(),ca=rCount(a),cb=rCount(b);
   $('#view').innerHTML=`
   <div class="vh"><h2>비교</h2></div>
-  ${condHTML()}
+  ${condHTML(1)}
   <div class="box"><h3>시험 ② 결과</h3>${cntHTML(a,b)}
     <div class="ask">시험 ②의 성공률은 얼마일까요?</div>${rateBox(6,{ra:s.rb,ok:s.ok})}</div>
   <div id="b6"></div>
   <div id="c6"></div><div id="n6"></div>`;
   const gate=()=>{
-    $('#b6').innerHTML=s.ok?`<div class="box"><h3>성공률 전후</h3><div class="bars">${barsSVG([{label:'시험 ①',o:ca.o,n:ca.n,v:S.s3.v},{label:'시험 ②',o:cb.o,n:cb.n,v:s.v,dark:true}])}</div>
-      <div class="ask" style="margin-top:14px">성공률이 ${rPct(S.s3.v)}에서 ${rPct(s.v)}로 바뀐 까닭은?</div>
+    $('#b6').innerHTML=s.ok?`<div class="box"><h3>${path4()==='n'?'상황별 성공률':'성공률 전후'}</h3><div class="bars">${barsSVG([{label:'시험 ①',o:ca.o,n:ca.n,v:S.s3.v},{label:'시험 ②',o:cb.o,n:cb.n,v:s.v,dark:true}])}</div>
+      <div class="ask" style="margin-top:14px">${path4()==='n'?'두 상황에서 맡길 수 있는 것과 없는 것은?':S.s3.v===s.v?`성공률이 ${rPct(s.v)}로 같은 까닭은?`:`성공률이 ${rPct(S.s3.v)}에서 ${rPct(s.v)}로 바뀐 까닭은?`}</div>
       <input type="text" id="q6" style="width:100%" value="${esc(s.q)}"></div>`:'';
     const q=$('#q6');if(q)q.oninput=e=>{s.q=e.target.value;save();gate2();};
     gate2();};
@@ -1580,7 +1604,9 @@ async function cardR(){
   g.textBaseline='alphabetic';
   // 왼쪽 위: 상황과 성공 기준
   let y=sec(g,40,156,500,360,'시험한 상황');
-  g.fillStyle=K.ink;g.font=`bold 26px ${FONT}`;y=wrap(g,S.s1.sc,60,y-4,460,36,3);
+  const pn=path4()==='n';
+  g.fillStyle=K.ink;g.font=`bold ${pn?22:26}px ${FONT}`;y=wrap(g,(pn?'① ':'')+S.s1.sc,60,y-4,460,pn?30:36,pn?2:3);
+  if(pn)y=wrap(g,'② '+R_SC2,60,y+6,460,30,1);
   g.fillStyle=K.sub;g.font=`bold 20px ${FONT}`;g.fillText('성공 기준',60,y+24);
   g.fillStyle=K.ink;g.font=`22px ${FONT}`;wrap(g,S.s1.cr,60,y+60,460,31,4);
   // 왼쪽 아래: 우리 모둠(★·T·문제)
@@ -1589,18 +1615,19 @@ async function cardR(){
   if(t.t&&t.t.t!=null){g.fillStyle=K.ink;g.font=`bold 22px ${FONT}`;g.fillText(`멈춤 기준 T = ${t.t.t}cm`,60,y+6);y+=46;}
   if(t.o&&t.o.q){g.fillStyle=K.sub;g.font=`bold 18px ${FONT}`;g.fillText('우리가 풀 문제',60,y+6);g.fillStyle=K.ink;g.font=`20px ${FONT}`;wrap(g,t.o.q,60,y+38,460,29,4);}
   // 오른쪽 위: 성공률 전후 + 원인별
-  y=sec(g,560,156,1000,360,'성공률 전후');
+  y=sec(g,560,156,1000,360,pn?'상황별 성공률':'성공률 전후');
   cardBar(g,580,y-14,960,'시험 ①',ca.o,ca.n,S.s3.v,false);
   cardBar(g,580,y+50,960,'시험 ②',cb.o,cb.n,S.s6.v,true);
   g.fillStyle=K.sub;g.font=`bold 19px ${FONT}`;g.fillText('실패 원인',580,y+156);
   R_CAUSES.forEach(([k,l],n)=>{const x=580+n*320;g.fillStyle=K.ink;g.font=`21px ${FONT}`;g.fillText(`${l}  ${ca[k]}회 → ${cb[k]}회`,x,y+196);});
   // 오른쪽 아래: 고친 것과 바뀐 까닭
-  y=sec(g,560,532,1000,416,'고친 것');
-  g.fillStyle=K.ink;g.font=`bold 26px ${FONT}`;g.fillText(causeName(S.s4.p),580,y);
-  const pw=g.measureText(causeName(S.s4.p)).width;g.font=`22px ${FONT}`;wrap(g,S.s4.w,580+pw+20,y,940-pw-20,31,2);
-  g.fillStyle=K.sub;g.font=`20px ${FONT}`;wrap(g,`왜: ${S.s4.y}`,580,y+70,940,28,2);
+  y=sec(g,560,532,1000,416,pn?'이 로보독에 맡길 수 없는 것':'고친 것');
+  const pl=pn?'':path4()==='f'?'빠르기':causeName(S.s4.p);
+  g.fillStyle=K.ink;g.font=`bold 26px ${FONT}`;g.fillText(pl,580,y);
+  const pw=pn?-20:g.measureText(pl).width;g.font=`22px ${FONT}`;wrap(g,S.s4.w,580+pw+20,y,940-pw-20,31,2);
+  g.fillStyle=K.sub;g.font=`20px ${FONT}`;wrap(g,`${pn?'누가, 어떻게':'왜'}: ${S.s4.y}`,580,y+70,940,28,2);
   if(vals4().ok){g.fillStyle=K.ink;g.font=`20px ${FONT}`;g.fillText(`넣은 값: ${rValsText(vals4().a)}`,580,y+130);}
-  g.fillStyle=K.sub;g.font=`bold 19px ${FONT}`;g.fillText('성공률이 바뀐 까닭',580,y+178);
+  g.fillStyle=K.sub;g.font=`bold 19px ${FONT}`;g.fillText(pn?'맡길 수 있는 것과 없는 것':S.s3.v===S.s6.v?'성공률이 같은 까닭':'성공률이 바뀐 까닭',580,y+178);
   g.fillStyle=K.ink;g.font=`bold 24px ${FONT}`;wrap(g,S.s6.q,580,y+218,940,34,3);
   return cv;
 }
@@ -1625,13 +1652,13 @@ const SAMPLE={info:{ban:'3',mo:'2',no:'14'},
   others:[
     {m:'1',r:{sc:'학교 앞에서 사람이 앞에 서 있을 때',cr:'사람과 15cm 이상 떨어져 멈추면 성공',a:'osossooo',ra:0.625,v:[25,1,50,2],fx:{p:'s',w:'확인횟수를 3에서 2로 바꿨다',y:'초록색으로 계속 걸은 인식 실패가 3번으로 가장 많았다'},b:'oooosooo',rb:0.875,q:'막힌 것을 더 빨리 알아봐 인식 실패가 줄었다'}},
     {m:'3',r:{sc:'횡단보도 앞에서 사람이 앞에 서 있을 때',cr:'사람과 10cm 이상 떨어져 멈추면 성공',a:'oaaoooaoao',ra:0.6,v:[25,8,35,3],fx:{p:'a',w:'빠르기를 50에서 35로 바꿨다',y:'멈추다가 미끄러진 구동 실패가 4번으로 가장 많았다'},b:'ooaooooooo',rb:0.9,q:'천천히 걸어 미끄러지는 일이 줄었다'}},
-    {m:'4',r:{sc:'학교 앞에 어린이가 쪼그려 앉아 있을 때',cr:'사람과 10cm 이상 떨어져 멈추면 성공',a:'ossoooso',ra:0.625}}]};
+    {m:'4',r:{sc:'학교 앞에 어린이가 쪼그려 앉아 있을 때',cr:'사람과 10cm 이상 떨어져 멈추면 성공',a:'ssssss',ra:0,g:'n',v:[25,8,50,3],fx:{p:'s',w:'쪼그려 앉은 어린이를 알아보지 못한다',y:'등교 시간에 지킴이 선생님이 앞을 살핀다'},b:'ooooo',rb:1,q:'서 있는 사람은 맡기고 낮게 있는 사람은 맡기지 않는다'}}]};
 function sampleTeam(m,r){let t=teamSet(teamNew(SAMPLE.info.ban,m),'s',SAMPLE.star,'2026-10-14');if(m===SAMPLE.info.mo){t=teamSet(t,'t',SAMPLE.t,'2026-12-01');t=teamSet(t,'o',SAMPLE.o,'2026-11-20');}return r?teamSet(t,'r',r,'2026-12-21'):t;}
 function sampleState(){
   const st=fresh(),r=SAMPLE.r;st.info={...SAMPLE.info};
   st.teamRaw=teamEnc(sampleTeam(SAMPLE.info.mo,null));
   st.s1={sc:r.sc,cr:r.cr};st.s2.r=rArr(r.a);st.s2.memo[2]='7cm 앞에서 멈춤';
-  st.s3={ra:'5/10',ok:true,v:r.ra,main:'j'};st.s4={...r.fx,v:rValsObj(r.v)};st.s5.r=rArr(r.b);
+  st.s3={ra:'5/10',ok:true,v:r.ra,main:'j'};st.s4={g:'v',...r.fx,v:rValsObj(r.v)};st.s5.r=rArr(r.b);
   st.s6={rb:'80%',ok:true,v:r.rb,q:r.q};st.step=5;st.max=6;return st;
 }
 function tLoad(){try{const t=JSON.parse(localStorage.getItem(TKEY)||'null');if(t&&Array.isArray(t.teams))return t;}catch(e){}return{teams:[]};}
@@ -1649,8 +1676,8 @@ function tDraw(){
   const T=tLoad(),rows=T.teams.map(rRow);
   if(!rows.length){$('#tout').innerHTML='<div class="hint">아직 넣은 모둠 코드가 없어요.</div>';return;}
   const c1=rCauseSum(T.teams,'a'),c2=rCauseSum(T.teams,'b');
-  $('#tout').innerHTML=`<table><tr><th>모둠</th><th>상황</th><th>시험 ①</th><th>성공률 ①</th><th>주된 원인</th><th>고친 부분</th><th>넣은 값</th><th>시험 ②</th><th>성공률 ②</th></tr>
-    ${rows.map(x=>`<tr><td>${esc(x.who)}</td><td>${esc(x.sc)}</td><td>${x.n1?`${x.o1}/${x.n1}`:'-'}</td><td><b>${rPct(x.ra)}</b></td><td>${esc(x.main||'-')}</td><td>${esc(x.fx||'-')}</td><td>${esc(rValsText(x.v)||'-')}</td><td>${x.n2?`${x.o2}/${x.n2}`:'-'}</td><td><b>${rPct(x.rb)}</b></td></tr>`).join('')}</table>
+  $('#tout').innerHTML=`<table><tr><th>모둠</th><th>상황</th><th>시험 ①</th><th>성공률 ①</th><th>주된 원인</th><th>할 일</th><th>고친 부분</th><th>넣은 값</th><th>시험 ②</th><th>성공률 ②</th></tr>
+    ${rows.map(x=>`<tr><td>${esc(x.who)}</td><td>${esc(x.sc)}</td><td>${x.n1?`${x.o1}/${x.n1}`:'-'}</td><td><b>${rPct(x.ra)}</b></td><td>${esc(x.main||'-')}</td><td>${esc(x.g||'-')}</td><td>${esc(x.fx||'-')}</td><td>${esc(rValsText(x.v)||'-')}</td><td>${x.n2?`${x.o2}/${x.n2}`:'-'}</td><td><b>${rPct(x.rb)}</b></td></tr>`).join('')}</table>
     <h3>모둠별 성공률 <span class="hint">회색 시험 ① · 먹색 시험 ②</span></h3><div class="bars">${tBars(T.teams)}</div>
     <h3>원인별 실패 합계</h3><table><tr><th></th>${R_CAUSES.map(([k,l])=>`<th>${l}</th>`).join('')}</tr><tr><th>시험 ①</th>${R_CAUSES.map(([k])=>`<td>${c1[k]}</td>`).join('')}</tr><tr><th>시험 ②</th>${R_CAUSES.map(([k])=>`<td>${c2[k]}</td>`).join('')}</tr></table>`;
 }
@@ -1668,7 +1695,8 @@ function teacher(){
    <table><tr><th>1단계</th><td>성공 기준이 "잘 되면"처럼 셀 수 없음 → 몇 cm·몇 초·무엇을 하면 성공인지</td></tr>
    <tr><th>2·5단계</th><td>실패했는데 원인을 안 고름 → 다음으로 못 감(앱은 원인을 대신 고르지 않음). 모르겠으면 한 번 더 시험해 보게 한다</td></tr>
    <tr><th>3·6단계</th><td>성공률을 학생이 계산해 적음. 분수·소수·% 모두 받음. 실패 비율을 적으면 알려 줌</td></tr>
-   <tr><th>4단계</th><td>가장 많은 원인과 다른 부분을 고르면 까닭을 물음(의도된 막힘, 막지는 않음). 로보독에 넣은 값 네 개는 순찰 코드 맨 위에서 보고 적음. 하나라도 비면 다음으로 못 감</td></tr></table>`;
+   <tr><th>4단계</th><td>모두 성공한 모둠은 빠르기만 높임(50보다 크게). 몸이 노란색이 된 적이 한 번도 없으면 코드를 고치지 않고 누가 맡을지 정한 뒤, 시험 ②는 서 있는 사람으로 함. 답이 시험 ① 기록과 다르면 다음으로 못 감</td></tr>
+   <tr><th></th><td>가장 많은 원인과 다른 부분을 고르면 까닭을 물음(의도된 막힘, 막지는 않음). 로보독에 넣은 값 네 개는 순찰 코드 맨 위에서 보고 적음. 하나라도 비면 다음으로 못 감</td></tr></table>`;
   el.hidden=false;
   $('#tclose').onclick=()=>{el.hidden=true;};
   $('#tun').onchange=e=>{S.unlock=e.target.checked;save();rail();};
