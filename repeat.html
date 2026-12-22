@@ -1290,7 +1290,7 @@ function rValsText(a){if(!Array.isArray(a)||a.length!==4)return'';const x=R_ACTS
 function rPack(o){
   const r={};
   if(o.sc)r.sc=o.sc.trim();if(o.cr)r.cr=o.cr.trim();
-  if(o.a)r.a=o.a;if(o.ra!=null)r.ra=o.ra;
+  if(o.a)r.a=o.a;if(o.ra!=null)r.ra=o.ra;if(o.h)r.h=o.h;
   if(o.fx&&o.fx.p&&(o.g==='f'||o.g==='n'))r.g=o.g;
   if(o.fx&&o.fx.p&&o.v)r.v=o.v;
   if(o.fx&&o.fx.p)r.fx={p:o.fx.p,w:(o.fx.w||'').trim(),y:(o.fx.y||'').trim()};
@@ -1303,18 +1303,28 @@ function rNextStep(r){
   if(!r.a)return 1;if(r.ra==null)return 2;if(!r.fx)return 3;if(!r.b)return 4;if(r.rb==null||!r.q)return 5;return 6;
 }
 
+// 시험 ②에서 한 번 더: 지난 시험 ②가 새 시험 ①이 된다. h = 그때 로보독에 넣은 값 네 개(값 칸이 없던 기록은 1). 지난 기록은 옛 코드에 그대로 남는다
+function rAgain(r){
+  if(!r||!r.b||rCount(r.b).n<R_MIN)return null;
+  const o={sc:r.g==='n'?R_SC2:r.sc,cr:r.cr,a:r.b};
+  if(r.rb!=null)o.ra=r.rb;
+  o.h=Array.isArray(r.v)&&r.v.length===4?r.v:1;return o;
+}
+// 시험 ①의 빠르기(빠르기 높이기의 기준)
+function rBase(h){return Array.isArray(h)?h[2]:R_SPEED;}
+
 // 교사 화면: 모둠마다 한 줄. [표 복사]는 탭 구분(연구용 시트)
 function rRow(t){
   const r=t.r||{},A=rCount(r.a),B=rCount(r.b);
   return{who:`${t.b}반 ${t.m}모둠`,b:t.b,m:t.m,sc:r.sc||'',cr:r.cr||'',n1:A.n,o1:A.o,ra:r.ra,main:rMain(r.a).map(k=>R_CAUSE[k]).join('·'),
     g:r.fx?R_PATH[r.g]||R_PATH.v:'',fx:r.fx?r.g==='n'?'':r.g==='f'?'빠르기':R_CAUSE[r.fx.p]||'':'',fw:r.fx?r.fx.w:'',v:Array.isArray(r.v)?r.v:[],n2:B.n,o2:B.o,rb:r.rb,q:r.q||'',
-    c1:{s:A.s,j:A.j,a:A.a},c2:{s:B.s,j:B.j,a:B.a},a:r.a||'',bb:r.b||''};
+    c1:{s:A.s,j:A.j,a:A.a},c2:{s:B.s,j:B.j,a:B.a},a:r.a||'',bb:r.b||'',h:r.h?'지난 시험 ②':''};
 }
-var R_TSV_HEAD=['반','모둠','시험한 상황','성공 기준','시험① 횟수','시험① 성공','성공률①','시험① 결과','주된 원인','고친 부분','바꾼 것','시험② 횟수','시험② 성공','성공률②','시험② 결과','비교 문장','고친 뒤 T','고친 뒤 T안_행동','고친 뒤 빠르기','고친 뒤 확인횟수','할 일'];
+var R_TSV_HEAD=['반','모둠','시험한 상황','성공 기준','시험① 횟수','시험① 성공','성공률①','시험① 결과','주된 원인','고친 부분','바꾼 것','시험② 횟수','시험② 성공','성공률②','시험② 결과','비교 문장','고친 뒤 T','고친 뒤 T안_행동','고친 뒤 빠르기','고친 뒤 확인횟수','할 일','시험①로 쓴 기록'];
 function rTSV(teams){
   const cell=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
   return [R_TSV_HEAD.join('\t')].concat(teams.map(t=>{const x=rRow(t);
-    return [x.b,x.m,x.sc,x.cr,x.n1||'',x.o1||'',x.ra??'',x.a,x.main,x.fx,x.fw,x.n2||'',x.n2?x.o2:'',x.rb??'',x.bb,x.q,x.v[0],x.v[1],x.v[2],x.v[3],x.g].map(cell).join('\t');})).join('\n');
+    return [x.b,x.m,x.sc,x.cr,x.n1||'',x.o1||'',x.ra??'',x.a,x.main,x.fx,x.fw,x.n2||'',x.n2?x.o2:'',x.rb??'',x.bb,x.q,x.v[0],x.v[1],x.v[2],x.v[3],x.g,x.h].map(cell).join('\t');})).join('\n');
 }
 function rCauseSum(teams,key){const c={s:0,j:0,a:0};teams.forEach(t=>{const n=rCount((t.r||{})[key]);c.s+=n.s;c.j+=n.j;c.a+=n.a;});return c;}
 
@@ -1335,6 +1345,7 @@ function fresh(){return{step:0,max:0,unlock:false,info:{ban:'',mo:'',no:''},team
   s4:{g:'',p:'',w:'',y:'',v:rValsObj()},
   s5:{r:rBlank(),memo:Array(R_N).fill('')},
   s6:{rb:'',ok:false,v:null,q:''},
+  h:null, // 시험 ②에서 한 번 더: 지난 시험 ②에 넣은 값(calc.js rAgain)
 };}
 let S=fresh();
 function save(){if(SAMPLE_VIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -1348,7 +1359,7 @@ const ok3=()=>ok2()&&S.s3.ok&&(rMain(A()).length===0||rMain(A()).includes(S.s3.m
 const began5=()=>S.s5.r.some(Boolean);
 // 할 일: 모두 성공 → 빠르기 높이기(f), 그 밖에는 학생이 고른 답(v·n). 할 일 칸이 없을 때 시험 ②까지 한 기록은 v로 본다
 const path4=()=>S.s4.g||(began5()?'v':rMain(A()).length?'':'f');
-const slow4=()=>path4()==='f'&&vals4().ok&&vals4().a[2]<=R_SPEED;
+const slow4=()=>path4()==='f'&&vals4().ok&&vals4().a[2]<=rBase(S.h);
 const ok4=()=>ok3()&&!!S.s4.p&&S.s4.w.trim().length>=3&&S.s4.y.trim().length>=3&&(began5()||(!!path4()&&!rPathMsg(path4(),A())&&vals4().ok&&!slow4())); // 값·할 일 칸이 없을 때 시험 ②까지 한 기록은 막지 않는다
 const ok5=()=>ok4()&&rCheck(S.s5.r).ok;
 const ok6=()=>ok5()&&S.s6.ok&&S.s6.q.trim().length>=5;
@@ -1356,13 +1367,13 @@ const vals4=()=>rVals(S.s4.v);
 const started=()=>S.s2.r.some(Boolean);
 // 지금까지 한 만큼 r 칸을 채운 모둠 코드(다음 시간 다른 PC에서 이어 하기)
 function rCode(){
-  const r=rPack({sc:S.s1.sc,cr:S.s1.cr,a:ok2()?A():'',ra:ok3()?S.s3.v:null,fx:ok4()?S.s4:null,g:path4(),v:vals4().a,b:ok5()?B():'',rb:ok6()?S.s6.v:null,q:ok6()?S.s6.q:''});
+  const r=rPack({sc:S.s1.sc,cr:S.s1.cr,a:ok2()?A():'',ra:ok3()?S.s3.v:null,h:S.h,fx:ok4()?S.s4:null,g:path4(),v:vals4().a,b:ok5()?B():'',rb:ok6()?S.s6.v:null,q:ok6()?S.s6.q:''});
   return teamEnc(teamSet(team(),'r',r,teamToday()));
 }
 function codeBox(id){return `<div class="box"><h3>모둠 코드 <span class="hint">다음 시간에 이 코드로 이어서 해요</span></h3><div class="code" id="k${id}">${esc(rCode())}</div><div class="row" style="margin-top:8px"><button class="btn ghost" id="kc${id}">코드 복사</button><span class="hint" id="km${id}"></span></div></div>`;}
 function bindCode(id){const b=$('#kc'+id);if(b)b.onclick=()=>copyText(rCode(),$('#km'+id),$('#k'+id));}
 // two: 시험 ②의 상황도 보여 준다(맡을 사람 정하기는 시험 ②에서 서 있는 사람으로 바꾼다)
-function condHTML(two){const n=two&&path4()==='n';return `<div class="box"><div class="cond">${n&&two===2?'':`<b>${n?'시험 ① 상황':'상황'}</b><span>${esc(S.s1.sc)}</span>`}${n?`<b>시험 ② 상황</b><span>${R_SC2}</span>`:''}<b>성공 기준</b><span>${esc(S.s1.cr)}</span></div></div>`;}
+function condHTML(two){const n=two&&path4()==='n';return `<div class="box"><div class="cond">${n&&two===2?'':`<b>${n?'시험 ① 상황':'상황'}</b><span>${esc(S.s1.sc)}</span>`}${n?`<b>시험 ② 상황</b><span>${R_SC2}</span>`:''}<b>성공 기준</b><span>${esc(S.s1.cr)}</span>${S.h?`<b>시험 ①</b><span>지난 시간 시험 ②${Array.isArray(S.h)?` (${esc(rValsText(S.h))})`:''}</span>`:''}</div></div>`;}
 function causeName(k){return R_CAUSE[k]||'';}
 
 /* ===== 공통 렌더 ===== */
@@ -1427,16 +1438,19 @@ function show1(loud){
   if(!(i.ban&&i.mo&&i.no)){m.innerHTML='<div class="msg bad">반·모둠·번호를 먼저 적어 주세요.</div>';return gate1();}
   const bad=teamCheck(t,i.ban,i.mo)||teamNeed(t,'s');
   if(bad){m.innerHTML=`<div class="msg bad">${esc(bad)}</div>`;return gate1();}
-  const nx=t.r?rNextStep(t.r):0;
-  v.innerHTML=`${nx>0?`<div class="box"><div class="row"><span>지난 시간 반복 테스트 기록이 모둠 코드에 있어요.</span><button class="btn sign" id="rs1">이어서 하기: ${STEPS[nx].t}</button></div></div>`:''}<div class="box">${teamViewHTML(t)}</div>`;
+  const nx=t.r?rNextStep(t.r):0,ag=rAgain(t.r);
+  v.innerHTML=`${nx>0?`<div class="box"><div class="row"><span>지난 시간 반복 테스트 기록이 모둠 코드에 있어요.</span><button class="btn sign" id="rs1">이어서 하기: ${STEPS[nx].t}</button>${ag?'<button class="btn ghost" id="rs2">시험 ②에서 한 번 더</button>':''}</div></div>`:''}<div class="box">${teamViewHTML(t)}</div>`;
   maps.m1=teamViewMap('tvmap',t);
   if(nx>0)$('#rs1').onclick=()=>resumeTeam(t.r);
+  if(ag)$('#rs2').onclick=()=>{
+    if(started()&&!confirm('이 화면의 시험 기록을 지우고, 모둠 코드의 시험 ②에서 새로 시작할까요?'))return;
+    S=Object.assign(fresh(),{info:S.info,teamRaw:S.teamRaw,unlock:S.unlock});resumeTeam(ag);go(2);};
   gate1();
 }
 // 다른 PC에서 이어 하기: 모둠 코드의 r 칸으로 단계마다 채우고, 덜 한 단계로 간다(회차 메모는 코드에 없다)
 function resumeTeam(r){
   const nx=rNextStep(r);
-  S.s1={sc:r.sc||'',cr:r.cr||''};
+  S.s1={sc:r.sc||'',cr:r.cr||''};S.h=r.h||null;
   if(r.a){S.s2.r=rArr(r.a);}
   if(r.ra!=null)S.s3={ra:String(r.ra),ok:true,v:r.ra,main:rMain(r.a)[0]||''};
   if(r.fx)S.s4={p:r.fx.p||'',w:r.fx.w||'',y:r.fx.y||'',v:rValsObj(r.v),g:r.g||'v'};
@@ -1543,7 +1557,7 @@ function view4(){
     if(q){
       // 일부러 넣은 막힘: 가장 많은 원인과 다른 부분을 고르면 묻는다(막지는 않는다)
       $('#a4').innerHTML=g==='v'&&s.p&&main.length&&!main.includes(s.p)?`<div class="ask">가장 많은 원인은 ${main.map(causeName).join('·')}인데 ${causeName(s.p)}을 고친 까닭은?</div>`:'';
-      const c=vals4(),m=c.msg||(slow4()&&!began5()?`시험 ①의 빠르기(${R_SPEED})보다 높여 주세요.`:'');$('#vm4').innerHTML=m?`<div class="msg bad">${esc(m)}</div>`:'';}
+      const c=vals4(),b4=rBase(S.h),m=c.msg||(slow4()&&!began5()?b4>=100?'시험 ①의 빠르기가 100이라 더 높일 수 없어요. 1단계에서 실패가 남은 다른 기록으로 이어 가요.':`시험 ①의 빠르기(${b4})보다 높여 주세요.`:'');$('#vm4').innerHTML=m?`<div class="msg bad">${esc(m)}</div>`:'';}
     $('#n4').innerHTML=nextBtn(3,ok4());bindNext(3);};
   $$('input[name=g4]').forEach(r=>r.onchange=()=>{s.g=r.value;s.p=s.g==='n'?'s':'';save();view4();});
   $$('input[name=pt]').forEach(r=>r.onchange=()=>{s.p=r.value;save();gate();});
@@ -1677,7 +1691,7 @@ function tDraw(){
   if(!rows.length){$('#tout').innerHTML='<div class="hint">아직 넣은 모둠 코드가 없어요.</div>';return;}
   const c1=rCauseSum(T.teams,'a'),c2=rCauseSum(T.teams,'b');
   $('#tout').innerHTML=`<table><tr><th>모둠</th><th>상황</th><th>시험 ①</th><th>성공률 ①</th><th>주된 원인</th><th>할 일</th><th>고친 부분</th><th>넣은 값</th><th>시험 ②</th><th>성공률 ②</th></tr>
-    ${rows.map(x=>`<tr><td>${esc(x.who)}</td><td>${esc(x.sc)}</td><td>${x.n1?`${x.o1}/${x.n1}`:'-'}</td><td><b>${rPct(x.ra)}</b></td><td>${esc(x.main||'-')}</td><td>${esc(x.g||'-')}</td><td>${esc(x.fx||'-')}</td><td>${esc(rValsText(x.v)||'-')}</td><td>${x.n2?`${x.o2}/${x.n2}`:'-'}</td><td><b>${rPct(x.rb)}</b></td></tr>`).join('')}</table>
+    ${rows.map(x=>`<tr><td>${esc(x.who)}</td><td>${esc(x.sc)}</td><td>${x.n1?`${x.o1}/${x.n1}`:'-'}${x.h?' <span class="hint">지난 ②</span>':''}</td><td><b>${rPct(x.ra)}</b></td><td>${esc(x.main||'-')}</td><td>${esc(x.g||'-')}</td><td>${esc(x.fx||'-')}</td><td>${esc(rValsText(x.v)||'-')}</td><td>${x.n2?`${x.o2}/${x.n2}`:'-'}</td><td><b>${rPct(x.rb)}</b></td></tr>`).join('')}</table>
     <h3>모둠별 성공률 <span class="hint">회색 시험 ① · 먹색 시험 ②</span></h3><div class="bars">${tBars(T.teams)}</div>
     <h3>원인별 실패 합계</h3><table><tr><th></th>${R_CAUSES.map(([k,l])=>`<th>${l}</th>`).join('')}</tr><tr><th>시험 ①</th>${R_CAUSES.map(([k])=>`<td>${c1[k]}</td>`).join('')}</tr><tr><th>시험 ②</th>${R_CAUSES.map(([k])=>`<td>${c2[k]}</td>`).join('')}</tr></table>`;
 }
@@ -1693,9 +1707,10 @@ function teacher(){
    <div class="row"><button class="btn sign" id="tsample">샘플로 채우기 (3반 2모둠 · 6단계까지)</button><button class="btn ghost" id="tsc">샘플 학급 모둠 코드 넣기</button><span class="hint">샘플로 채우면 이 PC의 작업은 지워져요.</span></div>
    <h3>자주 막히는 곳</h3>
    <table><tr><th>1단계</th><td>성공 기준이 "잘 되면"처럼 셀 수 없음 → 몇 cm·몇 초·무엇을 하면 성공인지</td></tr>
+   <tr><th></th><td>시험 ②까지 한 모둠 코드를 넣으면 [시험 ②에서 한 번 더]가 함께 보임. 누르면 지난 시험 ②가 새 시험 ①이 되어 3단계부터 함. 지난 기록은 옛 코드에 남음</td></tr>
    <tr><th>2·5단계</th><td>실패했는데 원인을 안 고름 → 다음으로 못 감(앱은 원인을 대신 고르지 않음). 모르겠으면 한 번 더 시험해 보게 한다</td></tr>
    <tr><th>3·6단계</th><td>성공률을 학생이 계산해 적음. 분수·소수·% 모두 받음. 실패 비율을 적으면 알려 줌</td></tr>
-   <tr><th>4단계</th><td>모두 성공한 모둠은 빠르기만 높임(50보다 크게). 몸이 노란색이 된 적이 한 번도 없으면 코드를 고치지 않고 누가 맡을지 정한 뒤, 시험 ②는 서 있는 사람으로 함. 답이 시험 ① 기록과 다르면 다음으로 못 감</td></tr>
+   <tr><th>4단계</th><td>모두 성공한 모둠은 빠르기만 높임(시험 ①에 쓴 빠르기보다 크게). 몸이 노란색이 된 적이 한 번도 없으면 코드를 고치지 않고 누가 맡을지 정한 뒤, 시험 ②는 서 있는 사람으로 함. 답이 시험 ① 기록과 다르면 다음으로 못 감</td></tr>
    <tr><th></th><td>가장 많은 원인과 다른 부분을 고르면 까닭을 물음(의도된 막힘, 막지는 않음). 로보독에 넣은 값 네 개는 순찰 코드 맨 위에서 보고 적음. 하나라도 비면 다음으로 못 감</td></tr></table>`;
   el.hidden=false;
   $('#tclose').onclick=()=>{el.hidden=true;};
